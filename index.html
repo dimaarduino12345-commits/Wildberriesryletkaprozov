@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Wildberries — Рулетка призов</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #cb11ab;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 10px 10px 40px;
+    overflow-x: hidden;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  /* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
+  .top-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo {
+    width: 140px;
+    max-width: 45%;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,.3);
+    background: #fff;
+    padding: 4px;
+  }
+
+  .balance-box {
+    display: flex;
+    align-items: center;
+    background: #171c28;
+    border: 2px solid #f5c518;
+    border-radius: 999px;
+    padding: 6px 14px 6px 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,.3);
+    gap: 8px;
+  }
+
+  .balance-box img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .balance-box span {
+    color: #fff;
+    font-size: 20px;
+    font-weight: 800;
+    min-width: 30px;
+    text-align: center;
+  }
+
+  /* ===== ВКЛАДКИ ===== */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    max-width: 500px;
+    justify-content: center;
+    margin-bottom: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.2);
+    color: #fff;
+    border: 2px solid transparent;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .tab-btn.active {
+    background: #fff;
+    color: #cb11ab;
+  }
+
+  .tab-content {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .tab-content.active {
+    display: flex;
+  }
+
+  /* ===== ОСНОВНАЯ ЗОНА РУЛЕТКИ ===== */
+  .main-row {
+    width: 100%;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .left-col {
+    flex: 1 1 720px;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .roulette-wrap {
+    position: relative;
+    width: 100%;
+    height: 240px;
+    background: #ffffff;
+    border: 4px solid #ffffff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 25px rgba(0,0,0,.35);
+  }
+
+  .pointer {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    width: 0; height: 0;
+    border-left: 16px solid transparent;
+    border-right: 16px solid transparent;
+    border-top: 24px solid #cb11ab;
+  }
+
+  .strip {
+    display: flex;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .cell {
+    flex: 0 0 180px;
+    width: 180px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-right: 3px solid #cb11ab;
+    background: #ffffff;
+    padding: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .cell img {
+    width: 100%;
+    height: 140px;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .cell img[alt="iPhone 16 Pro"] {
+    height: 170px;
+    width: 120%;
+    max-width: none;
+    mix-blend-mode: multiply;
+    transform: scale(1.1);
+  }
+
+  .cell .empty {
+    width: 110px;
+    height: 110px;
+    border: 3px dashed #cb11ab;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #cb11ab;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    transition: background .2s, border-color .2s, transform .2s;
+  }
+
+  .cell.drag-over .empty {
+    background: #ffe6f7;
+    border-color: #ff3f6c;
+    transform: scale(1.05);
+  }
+
+  .cell .name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #333;
+    text-align: center;
+    line-height: 1.1;
+    pointer-events: none;
+  }
+
+  .spin-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ff3f6c;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 14px 40px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #7a0a66;
+    transition: transform .12s, box-shadow .12s;
+    text-transform: uppercase;
+    align-self: flex-start;
+    width: 100%;
+    max-width: 300px;
+  }
+  .spin-btn:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #7a0a66;
+  }
+  .spin-btn:disabled {
+    filter: grayscale(.5) brightness(.85);
+    cursor: not-allowed;
+  }
+
+  .result {
+    min-height: 24px;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    padding: 0 10px;
+    align-self: center;
+  }
+  .result.win { color: #ffd700; }
+
+  /* ===== ПРИЗЫ ДРУГИХ ===== */
+  .recent-prizes {
+    flex: 0 0 300px;
+    width: 100%;
+    max-width: 400px;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 25px rgba(0,0,0,.35);
+  }
+
+  .recent-prizes h3 {
+    font-size: 16px;
+    font-weight: 800;
+    color: #333;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .recent-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .recent-item:last-child { border-bottom: none; }
+
+  .recent-item img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .recent-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .recent-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #333;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .recent-prize {
+    font-size: 11px;
+    color: #cb11ab;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .recent-time {
+    font-size: 10px;
+    color: #999;
+  }
+
+  /* ===== ЗАДАНИЯ ===== */
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .task-item {
+    background: #171c28;
+    border: 2px solid #2a3346;
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+  }
+
+  .task-icon {
+    font-size: 24px;
+    background: #2a3346;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .task-info { flex: 1; }
+
+  .task-title {
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 2px;
+  }
+
+  .task-desc {
+    font-size: 12px;
+    color: #8b95a8;
+  }
+
+  .task-btn {
+    background: #f5c518;
+    color: #171c28;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .2s;
+    white-space: nowrap;
+  }
+
+  .task-btn:disabled {
+    background: #2a3346;
+    color: #8b95a8;
+    cursor: default;
+  }
+
+  /* ===== ИГРЫ ===== */
+  .game-panel {
+    width: 100%;
+    max-width: 440px;
+    background: #171c28;
+    border: 2px solid #2a3346;
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    color: #fff;
+  }
+
+  .game-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #f5c518;
+  }
+
+  .game-desc {
+    font-size: 14px;
+    color: #8b95a8;
+    text-align: center;
+  }
+
+  .coin-display {
+    font-size: 80px;
+    transition: transform 1s ease-in-out;
+    user-select: none;
+    line-height: 1;
+  }
+
+  .game-btns {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .game-btn {
+    flex: 1;
+    background: #2a3346;
+    color: #fff;
+    border: 2px solid #3a4a66;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background .2s;
+  }
+
+  .game-btn:hover { background: #3a4a66; }
+  .game-btn:active { transform: scale(0.98); }
+
+  .game-result {
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    min-height: 22px;
+  }
+
+  /* ===== ИСТОРИЯ ===== */
+  .history {
+    width: 100%;
+    max-width: 600px;
+    background: rgba(0,0,0,.25);
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: #fff;
+    font-size: 14px;
+    display: none;
+  }
+  .history h3 { font-size: 15px; margin-bottom: 6px; opacity: .9; }
+  .history div { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.15); }
+
+  /* ===== СЕКРЕТНАЯ ЗОНА ===== */
+  .secret-zone {
+    width: 100%;
+    margin-top: 20px;
+    padding-top: 15px;
+    display: flex;
+    justify-content: center;
+    border-top: 1px solid rgba(255,255,255,.15);
+    opacity: 0.15;
+    transition: opacity .3s;
+  }
+  .secret-zone:hover { opacity: 0.9; }
+  .secret-zone input {
+    width: 160px;
+    padding: 8px 12px;
+    border: 2px solid #fff;
+    border-radius: 999px 0 0 999px;
+    font-size: 14px;
+    outline: none;
+    background: rgba(255,255,255,.9);
+    color: #333;
+  }
+  .secret-zone button {
+    padding: 8px 16px;
+    border: 2px solid #fff;
+    border-left: none;
+    border-radius: 0 999px 999px 0;
+    background: #fff;
+    color: #cb11ab;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .secret-zone button:hover { background: #ffe6f7; }
+
+  /* ===== ПАСХАЛКА antigravity ===== */
+  .falling-fixed {
+    animation: fallDownFixed 2.6s cubic-bezier(.55,.06,.68,.19) forwards;
+    pointer-events: none;
+  }
+
+  @keyframes fallDownFixed {
+    0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(0, 120vh) rotate(var(--rot, 30deg)); opacity: 0.85; }
+  }
+
+  /* ============================================================
+     UPGRADE PANEL (Теперь во вкладке)
+     ============================================================ */
+  .upgrade-panel {
+    display: flex;
+    width: 100%;
+    max-width: 440px;
+    background: #171c28;
+    border: 2px solid #2a3346;
+    border-radius: 20px;
+    padding: 16px 14px 20px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.6);
+    color: #fff;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+  }
+
+  .upgrade-top-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+  }
+  .upgrade-top-bar .icons-left,
+  .upgrade-top-bar .icons-right {
+    display: flex;
+    gap: 12px;
+  }
+  .upgrade-icon {
+    width: 20px;
+    height: 20px;
+    color: #8b95a8;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .upgrade-icon svg { width: 100%; height: 100%; fill: currentColor; }
+
+  .upgrade-circle-wrap {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    margin: 4px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .upgrade-circle-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .upgrade-circle-bg {
+    fill: none;
+    stroke: #2a3346;
+    stroke-width: 10;
+  }
+
+  .upgrade-circle-progress {
+    fill: none;
+    stroke: #f5c518;
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset .1s linear;
+  }
+
+  .upgrade-arrow-container {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    transform-origin: center center;
+    transform: rotate(0deg);
+  }
+
+  .upgrade-arrow {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 0; height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-top: 16px solid #f5c518;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,.6));
+    transform: translate(-50%, -10px);
+  }
+
+  .upgrade-center {
+    position: relative;
+    z-index: 5;
+    width: 130px;
+    height: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .upgrade-center img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,.5));
+    background: #fff;
+    padding: 6px;
+    border-radius: 6px;
+  }
+
+  .upgrade-chance {
+    font-size: 14px;
+    color: #8b95a8;
+    font-weight: 600;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: -4px;
+  }
+  .upgrade-chance strong {
+    font-size: 26px;
+    font-weight: 900;
+    color: #f5c518;
+  }
+
+  .upgrade-cards {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    align-items: stretch;
+    position: relative;
+  }
+
+  .upgrade-card {
+    flex: 1 1 0;
+    background: #222a3a;
+    border: 2px solid #2f3a50;
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: relative;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .upgrade-card.from { border-color: #2f3a50; }
+  .upgrade-card.to   { border-color: #3a5b9c; background: #1e2b47; }
+
+  .upgrade-card-label {
+    font-size: 10px;
+    color: #8b95a8;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .upgrade-card-body {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .upgrade-card-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .upgrade-card-icon img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+
+  .upgrade-card-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .upgrade-card-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .upgrade-card-value {
+    font-size: 12px;
+    font-weight: 800;
+    color: #f5c518;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .upgrade-card-value svg { width: 10px; height: 10px; fill: #f5c518; }
+
+  .upgrade-card-arrow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 24px;
+    height: 24px;
+    background: #2a3346;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8b95a8;
+    font-size: 14px;
+    z-index: 10;
+    border: 2px solid #171c28;
+  }
+
+  .upgrade-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .upgrade-spin-btn {
+    flex: 1;
+    background: linear-gradient(180deg, #ffd76e, #f5c518);
+    color: #1a1a2e;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 900;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #b38f00;
+  }
+  .upgrade-spin-btn:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #b38f00;
+  }
+  .upgrade-spin-btn:disabled { filter: grayscale(.6) brightness(.7); cursor: not-allowed; }
+
+  .upgrade-close-btn {
+    flex: 0 0 auto;
+    background: #2a3346;
+    color: #8b95a8;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+
+  .upgrade-result {
+    min-height: 20px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .upgrade-result.win { color: #4ade80; }
+  .upgrade-result.lose { color: #f87171; }
+
+  .upgrade-hidden-selects { display: none; }
+
+  .picker-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(23, 28, 40, 0.95);
+    border-radius: 20px;
+    padding: 16px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 50;
+    overflow-y: auto;
+  }
+  .picker-modal.open { display: flex; }
+  .picker-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: #f5c518;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .picker-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #222a3a;
+    border: 2px solid #2f3a50;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .picker-item img { width: 32px; height: 32px; object-fit: contain; mix-blend-mode: multiply; }
+  .picker-item .info { display: flex; flex-direction: column; }
+  .picker-item .pname { font-size: 13px; font-weight: 800; color: #fff; }
+  .picker-item .ptier { font-size: 11px; color: #f5c518; font-weight: 700; }
+  .picker-cancel {
+    margin-top: auto;
+    padding: 10px;
+    background: #2a3346;
+    color: #8b95a8;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+
+  /* ===== МОБИЛЬНАЯ АДАПТАЦИЯ ===== */
+  @media (max-width: 1080px) {
+    .left-col { flex: 1 1 100%; max-width: 100%; }
+    .spin-btn { align-self: center; max-width: 100%; }
+    .recent-prizes { flex: 0 0 100%; width: 100%; max-width: 720px; }
+    .main-row { flex-direction: column; align-items: center; }
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 8px 8px 30px; }
+    .logo { width: 120px; }
+    .balance-box { padding: 4px 10px 4px 6px; }
+    .balance-box img { width: 20px; height: 20px; }
+    .balance-box span { font-size: 18px; }
+    
+    .roulette-wrap { height: 200px; }
+    .cell { flex: 0 0 140px; width: 140px; }
+    .cell img { height: 100px; }
+    .cell img[alt="iPhone 16 Pro"] { height: 130px; }
+    .cell .empty { width: 90px; height: 90px; font-size: 14px; }
+    .cell .name { font-size: 12px; }
+    
+    .spin-btn { padding: 12px 30px; font-size: 18px; }
+    .result { font-size: 16px; }
+    
+    .upgrade-panel { padding: 12px 10px 16px; }
+    .upgrade-circle-wrap { width: 200px; height: 200px; }
+    .upgrade-center { width: 110px; height: 110px; }
+    .upgrade-card { padding: 6px 8px; }
+    .upgrade-card-name { font-size: 11px; }
+    .upgrade-card-value { font-size: 11px; }
+    .upgrade-spin-btn { padding: 10px; font-size: 14px; }
+    .upgrade-close-btn { padding: 10px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- Шапка с логотипом и балансом (БЕЗ КНОПКИ ПОПОЛНЕНИЯ) -->
+  <div class="top-header">
+    <img class="logo"
+         src="https://pic.rtbcdn.ru/video/2025-08-17/57/64/5764e3a35c3c7b40276b5364260d9944.jpg"
+         alt="Wildberries">
+    
+    <div class="balance-box">
+      <img src="https://images.icon-icons.com/403/PNG/512/coin-us-dollar_40536.png" alt="coin">
+      <span id="balanceAmount">100</span>
+    </div>
+  </div>
+
+  <!-- Навигация по вкладкам -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('roulette')">Рулетка</button>
+    <button class="tab-btn" onclick="switchTab('upgrade')">Апгрейд</button>
+    <button class="tab-btn" onclick="switchTab('tasks')">Задания</button>
+    <button class="tab-btn" onclick="switchTab('games')">Игры</button>
+  </div>
+
+  <!-- ВКЛАДКА: РУЛЕТКА -->
+  <div id="tab-roulette" class="tab-content active">
+    <div class="main-row">
+      <div class="left-col">
+        <div class="roulette-wrap" id="rouletteWrap">
+          <div class="pointer"></div>
+          <div class="strip" id="strip"></div>
+        </div>
+
+        <button class="spin-btn" id="spinBtn">КРУТИТЬ (10)</button>
+
+        <div class="result" id="result"></div>
+
+        <div class="history" id="history">
+          <h3>Ваши призы:</h3>
+          <div id="historyList"></div>
+        </div>
+      </div>
+
+      <div class="recent-prizes">
+        <h3>Призы других</h3>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА: АПГРЕЙД -->
+  <div id="tab-upgrade" class="tab-content">
+    <div class="upgrade-panel">
+      <div class="upgrade-top-bar">
+        <div class="icons-left">
+          <div class="upgrade-icon" title="Молния">
+            <svg viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>
+          </div>
+          <div class="upgrade-icon" title="Мечи">
+            <svg viewBox="0 0 24 24"><path d="M6.92 5H5l9 9 1-.94L6.92 5zm3.42 9.06L8 16.4V18l3.34-3.34-1-1-1 1zM19 5h-1.92L7 15.08l1 1L19.06 6H19V5z"/></svg>
+          </div>
+        </div>
+        <div class="icons-right">
+          <div class="upgrade-icon" title="Инфо">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+          </div>
+          <div class="upgrade-icon" title="Щит">
+            <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="upgrade-circle-wrap">
+        <div class="upgrade-arrow-container" id="upgradeArrowContainer">
+          <div class="upgrade-arrow"></div>
+        </div>
+
+        <svg class="upgrade-circle-svg" viewBox="0 0 280 280">
+          <circle class="upgrade-circle-bg" cx="140" cy="140" r="126"/>
+          <circle class="upgrade-circle-progress" id="upgradeCircleProgress" cx="140" cy="140" r="126"/>
+        </svg>
+        <div class="upgrade-center">
+          <img id="upgradeCenterImg" src="" alt="">
+        </div>
+      </div>
+
+      <div class="upgrade-chance">
+        Шанс <strong id="upgradeChanceText">0%</strong>
+      </div>
+
+      <div class="upgrade-cards">
+        <div class="upgrade-card from" id="upgradeCardFrom">
+          <div class="upgrade-card-label">Ваша ставка</div>
+          <div class="upgrade-card-body">
+            <div class="upgrade-card-icon" id="upgradeFromIcon"></div>
+            <div class="upgrade-card-info">
+              <div class="upgrade-card-name" id="upgradeFromName">—</div>
+              <div class="upgrade-card-value">
+                <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.6-6.2 4.6 2.4-7.4L2 9.4h7.6z"/></svg>
+                <span id="upgradeFromPrice">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="upgrade-card-arrow">→</div>
+
+        <div class="upgrade-card to" id="upgradeCardTo">
+          <div class="upgrade-card-label">Хочу получить</div>
+          <div class="upgrade-card-body">
+            <div class="upgrade-card-icon" id="upgradeToIcon"></div>
+            <div class="upgrade-card-info">
+              <div class="upgrade-card-name" id="upgradeToName">—</div>
+              <div class="upgrade-card-value">
+                <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4-6.2-4.6-6.2 4.6 2.4-7.4L2 9.4h7.6z"/></svg>
+                <span id="upgradeToPrice">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="upgrade-hidden-selects">
+        <select id="upgradeFrom"></select>
+        <select id="upgradeTo"></select>
+      </div>
+
+      <div class="upgrade-actions">
+        <button class="upgrade-spin-btn" id="upgradeSpinBtn">Крутить (10)</button>
+        <button class="upgrade-close-btn" onclick="switchTab('roulette')">Назад</button>
+      </div>
+
+      <div class="upgrade-result" id="upgradeResult"></div>
+
+      <div class="picker-modal" id="pickerModal">
+        <div class="picker-title" id="pickerTitle">Выберите приз</div>
+        <div id="pickerList"></div>
+        <button class="picker-cancel" id="pickerCancel">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА: ЗАДАНИЯ -->
+  <div id="tab-tasks" class="tab-content">
+    <div class="task-list">
+      <div class="task-item">
+        <div class="task-icon">🎁</div>
+        <div class="task-info">
+          <div class="task-title">Ежедневный бонус</div>
+          <div class="task-desc">Заберите 50 монет раз в день</div>
+        </div>
+        <button class="task-btn" onclick="claimTask(this, 50)">Получить</button>
+      </div>
+      <div class="task-item">
+        <div class="task-icon">📱</div>
+        <div class="task-info">
+          <div class="task-title">Подписка на канал</div>
+          <div class="task-desc">Подпишитесь на наш Telegram</div>
+        </div>
+        <button class="task-btn" onclick="claimTask(this, 100)">Выполнить</button>
+      </div>
+      <div class="task-item">
+        <div class="task-icon">👥</div>
+        <div class="task-info">
+          <div class="task-title">Пригласить друга</div>
+          <div class="task-desc">Получите 200 монет за друга</div>
+        </div>
+        <button class="task-btn" onclick="claimTask(this, 200)">Пригласить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА: ИГРЫ -->
+  <div id="tab-games" class="tab-content">
+    <div class="game-panel">
+      <div class="game-title">Монетка</div>
+      <div class="game-desc">Угадайте сторону монеты и выиграйте 20 монет. Стоимость игры: 10 монет.</div>
+      
+      <div class="coin-display" id="coinDisplay">🪙</div>
+      
+      <div class="game-btns">
+        <button class="game-btn" onclick="playCoin('heads')">Орёл</button>
+        <button class="game-btn" onclick="playCoin('tails')">Решка</button>
+      </div>
+      
+      <div class="game-result" id="gameResult"></div>
+    </div>
+  </div>
+
+  <!-- Секретная зона -->
+  <div class="secret-zone">
+    <input type="text" id="secretInput" placeholder="секретный код">
+    <button id="secretApply">Применить</button>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   ПРИЗЫ
+   ============================================================ */
+const BASE_PRIZES = [
+  {
+    name: 'iPhone 16 Pro',
+    image: 'https://avatars.mds.yandex.net/get-mpic/5235334/2a000001920ff10cabf386ba5430c4ce53f4/orig',
+    chance: 1, tier: 4, price: 110
+  },
+  {
+    name: 'Фен Dyson',
+    image: 'https://ostore.ru/upload/webp/90/upload/iblock/ef8/sck5erda18iedbz1uj4lf7dp0u04m4eh.webp',
+    chance: 1, tier: 3, price: 50
+  },
+  {
+    name: 'Galaxy S25 Ultra',
+    image: 'https://online-samsung.ru/sites/default/files/styles/product_full/public/2025-04/SM-S938BZKBCAU_12.png.webp?itok=c7hq1xyn',
+    chance: 1, tier: 4, price: 110
+  },
+  {
+    name: 'Пусто',
+    image: null,
+    chance: 95, tier: 0, price: 0
+  }
+];
+
+let mode = 'normal';
+let PRIZES = BASE_PRIZES.map(p => ({ ...p }));
+const CUSTOM_PRIZES = [];
+
+/* ============================================================
+   ДИНАМИЧЕСКАЯ ШИРИНА ЯЧЕЙКИ (МОБИЛЬНАЯ ОПТИМИЗАЦИЯ)
+   ============================================================ */
+function getCellWidth() {
+  return window.innerWidth < 480 ? 140 : 180;
+}
+
+/* ============================================================
+   СИСТЕМА ДЕНЕГ (БЕЗ ПОПОЛНЕНИЯ)
+   ============================================================ */
+let balance = 100;
+const SPIN_COST = 10;
+const balEl = document.getElementById('balanceAmount');
+const upgradeSpinBtnGlobal = document.getElementById('upgradeSpinBtn');
+const spinBtnGlobal = document.getElementById('spinBtn');
+
+function updateBalanceUI() {
+  balEl.textContent = balance;
+  if (balance < SPIN_COST) {
+    spinBtnGlobal.textContent = 'НЕТ МОНЕТ';
+    spinBtnGlobal.disabled = true;
+    upgradeSpinBtnGlobal.textContent = 'НЕТ МОНЕТ';
+    upgradeSpinBtnGlobal.disabled = true;
+  } else {
+    spinBtnGlobal.textContent = `КРУТИТЬ (${SPIN_COST})`;
+    if (!spinning) spinBtnGlobal.disabled = false;
+    upgradeSpinBtnGlobal.textContent = `Крутить (${SPIN_COST})`;
+    if (!upgradeAnimating) upgradeSpinBtnGlobal.disabled = false;
+  }
+}
+
+/* ============================================================
+   ЗАДАНИЯ
+   ============================================================ */
+function claimTask(btn, reward) {
+  if (btn.disabled) return;
+  balance += reward;
+  updateBalanceUI();
+  btn.disabled = true;
+  btn.textContent = 'Выполнено';
+}
+
+/* ============================================================
+   ИГРЫ (МОНЕТКА)
+   ============================================================ */
+function playCoin(choice) {
+  if (balance < 10) {
+    const res = document.getElementById('gameResult');
+    res.textContent = 'Недостаточно монет!';
+    res.style.color = '#f87171';
+    return;
+  }
+  balance -= 10;
+  updateBalanceUI();
+  
+  const result = Math.random() < 0.5 ? 'heads' : 'tails';
+  const resultEl = document.getElementById('gameResult');
+  const coinDisplay = document.getElementById('coinDisplay');
+  
+  coinDisplay.style.transform = 'rotateY(720deg)';
+  resultEl.textContent = 'Крутим...';
+  resultEl.style.color = '#fff';
+  
+  setTimeout(() => {
+    coinDisplay.style.transform = 'rotateY(0)';
+    if (choice === result) {
+      balance += 20;
+      updateBalanceUI();
+      resultEl.textContent = `Выпал ${result === 'heads' ? 'Орёл' : 'Решка'}! Вы выиграли 20 монет!`;
+      resultEl.style.color = '#4ade80';
+    } else {
+      resultEl.textContent = `Выпал ${result === 'heads' ? 'Орёл' : 'Решка'}! Вы проиграли 10 монет.`;
+      resultEl.style.color = '#f87171';
+    }
+  }, 1000);
+}
+
+/* ============================================================
+   СОСТОЯНИЕ
+   ============================================================ */
+let spinning = false;
+let offset = 0;
+let history = [];
+
+const app      = document.getElementById('app');
+const strip    = document.getElementById('strip');
+const wrap     = document.getElementById('rouletteWrap');
+const resultEl = document.getElementById('result');
+const histEl   = document.getElementById('history');
+const histList = document.getElementById('historyList');
+const recentList = document.getElementById('recentList');
+
+/* UPGRADE DOM */
+const upgradeFrom    = document.getElementById('upgradeFrom');
+const upgradeTo      = document.getElementById('upgradeTo');
+const upgradeCircleProgress = document.getElementById('upgradeCircleProgress');
+const upgradeChanceText = document.getElementById('upgradeChanceText');
+const upgradeCenterImg = document.getElementById('upgradeCenterImg');
+const upgradeFromIcon = document.getElementById('upgradeFromIcon');
+const upgradeFromName = document.getElementById('upgradeFromName');
+const upgradeFromPrice = document.getElementById('upgradeFromPrice');
+const upgradeToIcon   = document.getElementById('upgradeToIcon');
+const upgradeToName   = document.getElementById('upgradeToName');
+const upgradeToPrice   = document.getElementById('upgradeToPrice');
+const upgradeSpinBtn  = document.getElementById('upgradeSpinBtn');
+const upgradeResult   = document.getElementById('upgradeResult');
+const upgradeCardFrom = document.getElementById('upgradeCardFrom');
+const upgradeCardTo   = document.getElementById('upgradeCardTo');
+const upgradeArrowContainer = document.getElementById('upgradeArrowContainer');
+const pickerModal     = document.getElementById('pickerModal');
+const pickerList      = document.getElementById('pickerList');
+const pickerTitle     = document.getElementById('pickerTitle');
+const pickerCancel    = document.getElementById('pickerCancel');
+
+const CIRCLE_RADIUS = 126;
+const CIRCLE_CIRC = 2 * Math.PI * CIRCLE_RADIUS;
+
+/* ============================================================
+   НАВИГАЦИЯ ПО ВКЛАДКАМ
+   ============================================================ */
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+  
+  const btn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
+  if (btn) btn.classList.add('active');
+  
+  const content = document.getElementById(`tab-${tabId}`);
+  if (content) content.classList.add('active');
+  
+  if (tabId === 'upgrade') {
+    rebuildUpgradeOptions();
+  }
+}
+
+/* ============================================================
+   ЛЕНТА
+   ============================================================ */
+const TOTAL_CELLS = 60;
+
+function buildStrip() {
+  let html = '';
+  for (let i = 0; i < TOTAL_CELLS; i++) {
+    const p = PRIZES[i % PRIZES.length];
+    const cellClass = p.name === 'Пусто' ? 'cell empty-cell' : 'cell';
+    html += `<div class="${cellClass}" data-prize="${p.name}">`;
+    if (p.image) {
+      html += `<img src="${p.image}" alt="${p.name}" loading="eager" decoding="async" draggable="true">`;
+    } else {
+      html += `<div class="empty">Пусто</div>`;
+    }
+    html += `<div class="name">${p.name}</div>`;
+    html += `</div>`;
+  }
+  strip.innerHTML = html;
+  offset = 0;
+  strip.style.transform = `translateX(0px)`;
+  attachDragListeners();
+}
+
+function attachDragListeners() {
+  strip.querySelectorAll('.cell img').forEach(img => {
+    img.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/uri-list', img.src);
+      e.dataTransfer.setData('text/plain', img.src);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+  });
+
+  strip.querySelectorAll('.cell.empty-cell').forEach(cell => {
+    cell.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      cell.classList.add('drag-over');
+    });
+    cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+    cell.addEventListener('drop', (e) => {
+      e.preventDefault();
+      cell.classList.remove('drag-over');
+      let url = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
+      if (!url && e.dataTransfer.files && e.dataTransfer.files.length) {
+        const file = e.dataTransfer.files[0];
+        if (file.type.startsWith('image/')) url = URL.createObjectURL(file);
+      }
+      if (url) addCustomPrize(url);
+    });
+  });
+}
+
+document.addEventListener('dragover', (e) => e.preventDefault());
+
+function addCustomPrize(url) {
+  let name = 'Свой приз';
+  try {
+    const u = new URL(url, location.href);
+    const file = u.pathname.split('/').pop() || '';
+    const clean = decodeURIComponent(file).replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim();
+    if (clean && clean.length < 40) name = clean;
+  } catch (_) {}
+
+  if (CUSTOM_PRIZES.some(p => p.image === url)) return;
+
+  const prize = { name, image: url, chance: 1, tier: 2, price: 30, custom: true };
+  CUSTOM_PRIZES.push(prize);
+
+  const emptyIdx = PRIZES.findIndex(p => p.name === 'Пусто');
+  if (emptyIdx >= 0) PRIZES.splice(emptyIdx, 0, prize);
+  else PRIZES.push(prize);
+
+  buildStrip();
+  initRecent();
+  rebuildUpgradeOptions();
+}
+
+/* ============================================================
+   ПРИЗЫ ДРУГИХ
+   ============================================================ */
+const NAMES = ['Алексей', 'Мария', 'Дмитрий', 'Анна', 'Сергей', 'Екатерина',
+  'Иван', 'Ольга', 'Максим', 'Наталья', 'Артём', 'Юлия',
+  'Никита', 'Светлана', 'Павел', 'Елена', 'Роман', 'Татьяна',
+  'Денис', 'Ирина', 'Владимир', 'Ксения', 'Андрей', 'Алина',
+  'Михаил', 'Виктория', 'Кирилл', 'Дарья', 'Егор', 'Полина'];
+
+function randomItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function randomMinutesAgo() { return Math.floor(Math.random() * 59) + 1; }
+function pluralMinutes(n) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'минуту назад';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return 'минуты назад';
+  return 'минут назад';
+}
+
+function getRealPrizes() {
+  return PRIZES.filter(p => p.name !== 'Пусто');
+}
+
+function makeRecentEntry() {
+  const name = randomItem(NAMES);
+  const real = getRealPrizes();
+  const prize = real.length ? randomItem(real) : PRIZES[0];
+  const mins = randomMinutesAgo();
+  return {
+    name: name + ' ' + randomItem(['А.', 'Б.', 'В.', 'Г.', 'Д.', 'Е.', 'К.', 'М.', 'Н.', 'П.', 'С.', 'Т.']),
+    prize,
+    timeText: `${mins} ${pluralMinutes(mins)}`
+  };
+}
+
+let recentEntries = [];
+
+function renderRecent() {
+  recentList.innerHTML = recentEntries.map(e => `
+    <div class="recent-item">
+      <img src="${e.prize.image}" alt="${e.prize.name}" draggable="true">
+      <div class="recent-info">
+        <div class="recent-name">${e.name}</div>
+        <div class="recent-prize">${e.prize.name}</div>
+        <div class="recent-time">${e.timeText}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function initRecent() {
+  recentEntries = [];
+  for (let i = 0; i < 6; i++) recentEntries.push(makeRecentEntry());
+  renderRecent();
+}
+
+setInterval(() => {
+  if (!recentEntries.length) return;
+  recentEntries.pop();
+  recentEntries.unshift(makeRecentEntry());
+  renderRecent();
+}, 8000);
+
+/* ============================================================
+   ВЫБОР ПРИЗА
+   ============================================================ */
+function pickPrizeIndex() {
+  if (mode === 'iphone') return PRIZES.findIndex(p => p.name === 'iPhone 16 Pro');
+  const total = PRIZES.reduce((s, p) => s + p.chance, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < PRIZES.length; i++) {
+    r -= PRIZES[i].chance;
+    if (r <= 0) return i;
+  }
+  return PRIZES.length - 1;
+}
+
+/* ============================================================
+   ПРОКРУТКА РУЛЕТКИ
+   ============================================================ */
+function spin() {
+  if (spinning || balance < SPIN_COST) return;
+
+  balance -= SPIN_COST;
+  updateBalanceUI();
+
+  spinning = true;
+  spinBtnGlobal.disabled = true;
+  spinBtnGlobal.textContent = 'КРУТИМ...';
+  resultEl.textContent = '';
+  resultEl.classList.remove('win');
+
+  const winPrizeIdx = pickPrizeIndex();
+  const cellW = getCellWidth();
+  const wrapW = wrap.clientWidth;
+  const centerX = wrapW / 2;
+  const candidates = [];
+  for (let i = 20; i < TOTAL_CELLS; i++) {
+    if (i % PRIZES.length === winPrizeIdx) candidates.push(i);
+  }
+  const chosenCell = candidates[Math.floor(Math.random() * candidates.length)];
+  const cellCenter = chosenCell * cellW + cellW / 2;
+  const targetOffset = cellCenter - centerX;
+  const jitter = (Math.random() - 0.5) * 60;
+  const finalOffset = targetOffset + jitter;
+
+  strip.style.transition = 'transform 5s cubic-bezier(.17,.67,.16,1)';
+  strip.style.transform = `translateX(${-finalOffset}px)`;
+  offset = finalOffset;
+
+  setTimeout(() => {
+    spinning = false;
+    const prize = PRIZES[winPrizeIdx];
+    if (prize.name === 'Пусто') {
+      resultEl.textContent = 'Пусто... Попробуйте ещё!';
+    } else {
+      resultEl.textContent = `Вы выиграли: ${prize.name}!`;
+      resultEl.classList.add('win');
+      addToHistory(prize.name);
+      recentEntries.pop();
+      recentEntries.unshift({ name: 'Вы', prize, timeText: 'только что' });
+      renderRecent();
+    }
+    resetStripAfterSpin(winPrizeIdx);
+    updateBalanceUI();
+  }, 5100);
+}
+
+function resetStripAfterSpin(winPrizeIdx) {
+  buildStrip();
+  let idx = -1;
+  for (let i = 0; i < 20; i++) {
+    if (i % PRIZES.length === winPrizeIdx) { idx = i; break; }
+  }
+  if (idx < 0) idx = 0;
+  const cellW = getCellWidth();
+  const wrapW = wrap.clientWidth;
+  const centerX = wrapW / 2;
+  const cellCenter = idx * cellW + cellW / 2;
+  const targetOffset = cellCenter - centerX;
+  strip.style.transition = 'none';
+  strip.style.transform = `translateX(${-targetOffset}px)`;
+  offset = targetOffset;
+  void strip.offsetWidth;
+  strip.style.transition = 'transform 5s cubic-bezier(.17,.67,.16,1)';
+}
+
+function addToHistory(name) {
+  history.push(name);
+  histEl.style.display = 'block';
+  histList.innerHTML = history.slice().reverse().map((n, i) => `<div>${history.length - i}. ${n}</div>`).join('');
+}
+
+/* ============================================================
+   UPGRADE ЛОГИКА
+   ============================================================ */
+let upgradeState = null;
+let upgradeAnimating = false;
+
+function rebuildUpgradeOptions() {
+  const real = getRealPrizes();
+  upgradeFrom.innerHTML = real.map(p => `<option value="${PRIZES.indexOf(p)}">${p.name}</option>`).join('');
+  upgradeTo.innerHTML = real.map(p => `<option value="${PRIZES.indexOf(p)}">${p.name}</option>`).join('');
+  
+  if (upgradeFrom.options.length > 0) upgradeFrom.selectedIndex = 0;
+  if (upgradeTo.options.length > 1) upgradeTo.selectedIndex = 1;
+
+  onUpgradeSelectionChange();
+}
+
+function onUpgradeSelectionChange() {
+  upgradeResult.textContent = '';
+  upgradeResult.classList.remove('win', 'lose');
+  
+  const fromIdx = parseInt(upgradeFrom.value, 10);
+  const toIdx   = parseInt(upgradeTo.value, 10);
+  
+  if (isNaN(fromIdx) || isNaN(toIdx) || fromIdx === toIdx) {
+    upgradeState = null;
+    upgradeCircleProgress.style.strokeDasharray = `0 ${CIRCLE_CIRC}`;
+    upgradeChanceText.textContent = '0%';
+    upgradeArrowContainer.style.transform = 'rotate(0deg)';
+    return;
+  }
+
+  const fromPrize = PRIZES[fromIdx];
+  const toPrize   = PRIZES[toIdx];
+
+  upgradeFromName.textContent = fromPrize.name;
+  upgradeFromPrice.textContent = fromPrize.price || 0;
+  if (fromPrize.image) upgradeFromIcon.innerHTML = `<img src="${fromPrize.image}" alt="">`;
+  else upgradeFromIcon.innerHTML = `<div style="color:#8b95a8;font-size:24px;">?</div>`;
+
+  upgradeToName.textContent = toPrize.name;
+  upgradeToPrice.textContent = toPrize.price || 0;
+  if (toPrize.image) upgradeToIcon.innerHTML = `<img src="${toPrize.image}" alt="">`;
+  else upgradeToIcon.innerHTML = `<div style="color:#8b95a8;font-size:24px;">?</div>`;
+
+  if (toPrize.image) {
+    upgradeCenterImg.src = toPrize.image;
+    upgradeCenterImg.style.display = 'block';
+  } else {
+    upgradeCenterImg.style.display = 'none';
+  }
+
+  if (toPrize.tier > fromPrize.tier) {
+    const diff = toPrize.tier - fromPrize.tier;
+    let chance = 20 + 80 / Math.pow(diff + 1, 1.5);
+    chance = Math.min(95, Math.round(chance * 10) / 10);
+    
+    upgradeState = { fromIdx, toIdx, chance };
+
+    const offsetVal = CIRCLE_CIRC * (1 - chance / 100);
+    upgradeCircleProgress.style.strokeDasharray = `${CIRCLE_CIRC} ${CIRCLE_CIRC}`;
+    upgradeCircleProgress.style.strokeDashoffset = offsetVal;
+    upgradeChanceText.textContent = `${chance.toFixed(1)}%`.replace('.', ',');
+
+    upgradeArrowContainer.style.transform = 'rotate(0deg)';
+  } else {
+    upgradeState = null;
+    upgradeCircleProgress.style.strokeDasharray = `0 ${CIRCLE_CIRC}`;
+    upgradeChanceText.textContent = '0%';
+    upgradeResult.textContent = 'Цель должна быть дороже источника';
+    upgradeResult.classList.add('lose');
+  }
+}
+
+/* Выбор приза */
+let pickerTarget = null;
+
+function openPicker(target) {
+  pickerTarget = target;
+  const real = getRealPrizes();
+  pickerTitle.textContent = target === 'from' ? 'Выберите ваш приз' : 'Выберите цель';
+  pickerList.innerHTML = real.map(p => `
+    <div class="picker-item" data-idx="${PRIZES.indexOf(p)}">
+      <img src="${p.image || ''}" alt="">
+      <div class="info">
+        <div class="pname">${p.name}</div>
+        <div class="ptier">Стоимость: ${p.price || 0}</div>
+      </div>
+    </div>
+  `).join('');
+
+  pickerList.querySelectorAll('.picker-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = el.dataset.idx;
+      if (pickerTarget === 'from') upgradeFrom.value = idx;
+      else upgradeTo.value = idx;
+      pickerModal.classList.remove('open');
+      onUpgradeSelectionChange();
+    });
+  });
+
+  pickerModal.classList.add('open');
+}
+
+upgradeCardFrom.addEventListener('click', () => openPicker('from'));
+upgradeCardTo.addEventListener('click', () => openPicker('to'));
+pickerCancel.addEventListener('click', () => pickerModal.classList.remove('open'));
+
+/* ============================================================
+   АНИМАЦИЯ АПГРЕЙДА
+   ============================================================ */
+let arrowRotation = 0;
+
+function startUpgradeSpin() {
+  if (upgradeAnimating || !upgradeState || balance < SPIN_COST) return;
+
+  balance -= SPIN_COST;
+  updateBalanceUI();
+
+  upgradeAnimating = true;
+  upgradeSpinBtn.disabled = true;
+  upgradeResult.textContent = '';
+  upgradeResult.classList.remove('win', 'lose');
+
+  const chance = upgradeState.chance;
+  const isWin = Math.random() * 100 < chance;
+
+  const goldSectorEnd = (chance / 100) * 360;
+
+  let finalAngle;
+  if (isWin) {
+    finalAngle = Math.random() * goldSectorEnd;
+  } else {
+    const minAngle = goldSectorEnd + 1;
+    const maxAngle = 360 - 1;
+    finalAngle = minAngle + Math.random() * (maxAngle - minAngle);
+  }
+
+  const extraTurns = 4 + Math.floor(Math.random() * 3);
+  const totalRotation = extraTurns * 360 + finalAngle;
+
+  const startRotation = arrowRotation;
+  const duration = 3800;
+  const startTime = performance.now();
+
+  function frame(now) {
+    const t = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - t, 5);
+    const currentRotation = startRotation + (totalRotation - startRotation) * eased;
+    
+    upgradeArrowContainer.style.transform = `rotate(${currentRotation}deg)`;
+
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      arrowRotation = totalRotation;
+      arrowRotation = arrowRotation % 360;
+      upgradeArrowContainer.style.transform = `rotate(${arrowRotation}deg)`;
+      finishUpgradeSpin(isWin);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function finishUpgradeSpin(isWin) {
+  upgradeAnimating = false;
+  updateBalanceUI(); // Восстанавливаем кнопки
+
+  const toPrize = PRIZES[upgradeState.toIdx];
+
+  if (isWin) {
+    upgradeResult.textContent = `Апгрейд успешен! Теперь у вас ${toPrize.name}`;
+    upgradeResult.classList.add('win');
+    addToHistory(toPrize.name);
+    recentEntries.pop();
+    recentEntries.unshift({ name: 'Вы (апгрейд)', prize: toPrize, timeText: 'только что' });
+    renderRecent();
+  } else {
+    upgradeResult.textContent = `Апгрейд не удался...`;
+    upgradeResult.classList.add('lose');
+  }
+}
+
+upgradeSpinBtn.addEventListener('click', startUpgradeSpin);
+
+/* ============================================================
+   СЕКРЕТНЫЙ КОД
+   ============================================================ */
+function applySecret(code) {
+  const c = code.trim().toLowerCase();
+
+  if (c === 'antigravity') {
+    triggerAntigravity();
+    return true;
+  }
+
+  if (c === 'upgrade') {
+    switchTab('upgrade');
+    return true;
+  }
+
+  if (c === 'iphone16') {
+    mode = 'iphone';
+    PRIZES = BASE_PRIZES.map(p => ({ ...p }));
+    CUSTOM_PRIZES.forEach(p => {
+      const idx = PRIZES.findIndex(x => x.name === 'Пусто');
+      if (idx >= 0) PRIZES.splice(idx, 0, p); else PRIZES.push(p);
+    });
+    buildStrip();
+    initRecent();
+    rebuildUpgradeOptions();
+    return true;
+  }
+
+  if (c === '90%' || c === '90') {
+    mode = 'ninety';
+    PRIZES = BASE_PRIZES.map(p => {
+      if (p.name === 'Пусто') return { ...p, chance: 10 };
+      return { ...p, chance: 90 };
+    });
+    CUSTOM_PRIZES.forEach(p => {
+      const idx = PRIZES.findIndex(x => x.name === 'Пусто');
+      if (idx >= 0) PRIZES.splice(idx, 0, { ...p, chance: 90 }); else PRIZES.push({ ...p, chance: 90 });
+    });
+    buildStrip();
+    initRecent();
+    rebuildUpgradeOptions();
+    return true;
+  }
+
+  if (c === 'reset' || c === 'обычный') {
+    mode = 'normal';
+    PRIZES = BASE_PRIZES.map(p => ({ ...p }));
+    CUSTOM_PRIZES.forEach(p => {
+      const idx = PRIZES.findIndex(x => x.name === 'Пусто');
+      if (idx >= 0) PRIZES.splice(idx, 0, p); else PRIZES.push(p);
+    });
+    buildStrip();
+    initRecent();
+    rebuildUpgradeOptions();
+    return true;
+  }
+
+  return false;
+}
+
+/* ============================================================
+   ПАСХАЛКА antigravity
+   ============================================================ */
+let antigravityActive = false;
+let antigravityTimer = null;
+
+function triggerAntigravity() {
+  if (antigravityActive) return;
+  antigravityActive = true;
+
+  const all = [
+    app.querySelector('.top-header'),
+    app.querySelector('.tabs'),
+    app.querySelectorAll('.tab-content.active')[0],
+    app.querySelector('.secret-zone')
+  ].filter(Boolean);
+
+  all.forEach(el => {
+    const rect = el.getBoundingClientRect();
+    el.style.position = 'fixed';
+    el.style.left = rect.left + 'px';
+    el.style.top = rect.top + 'px';
+    el.style.width = rect.width + 'px';
+    el.style.height = rect.height + 'px';
+    el.style.margin = '0';
+    el.style.zIndex = '9999';
+    el.style.setProperty('--rot', (Math.random() * 70 - 35).toFixed(1) + 'deg');
+    el.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+    el.classList.add('falling-fixed');
+  });
+
+  antigravityTimer = setTimeout(() => {
+    all.forEach(el => {
+      el.classList.remove('falling-fixed');
+      el.style.position = '';
+      el.style.left = '';
+      el.style.top = '';
+      el.style.width = '';
+      el.style.height = '';
+      el.style.margin = '';
+      el.style.zIndex = '';
+      el.style.animationDelay = '';
+      el.style.removeProperty('--rot');
+    });
+    antigravityActive = false;
+  }, 3100);
+}
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+document.getElementById('secretApply').addEventListener('click', () => {
+  applySecret(document.getElementById('secretInput').value);
+});
+
+document.getElementById('secretInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') applySecret(e.target.value);
+});
+
+buildStrip();
+updateBalanceUI();
+initRecent();
+spinBtnGlobal.addEventListener('click', spin);
+</script>
+
+</body>
+</html>
